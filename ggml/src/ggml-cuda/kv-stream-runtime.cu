@@ -1,6 +1,12 @@
 #include "kv-stream-runtime.cuh"
 
-#if !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA)
+#if !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA) && defined(GGML_CUDA_NO_KV_STREAM_D512)
+// Head-512 streamed MMA units not compiled: report the kernel as unavailable.
+ggml_kv_mma_runtime_kernel_t ggml_cuda_kv_stream_mma_runtime_kernel(
+        ggml_type, ggml_type, uint32_t, uint32_t, bool, bool) {
+    return nullptr;
+}
+#elif !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA)
 // Reuse native compiled-pair admission even though the arithmetic reader supports more formats.
 ggml_kv_mma_runtime_kernel_t ggml_cuda_kv_stream_mma_runtime_kernel(
         ggml_type key, ggml_type value, uint32_t columns, uint32_t groups, bool resume, bool dense) {

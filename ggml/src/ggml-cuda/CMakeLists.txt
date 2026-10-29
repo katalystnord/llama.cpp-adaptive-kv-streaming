@@ -159,9 +159,15 @@ if (CUDAToolkit_FOUND)
         list(APPEND GGML_SOURCES_CUDA "${KV_STREAM_TILE_INSTANCE}")
     endforeach()
 
-    include(${CMAKE_CURRENT_SOURCE_DIR}/kv-stream-runtime.cmake)
-    ggml_cuda_kv_stream_runtime_instances("${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}" SRCS)
-    list(APPEND GGML_SOURCES_CUDA ${SRCS})
+    # the head-512 streamed MMA units need more than 24 GB of host RAM each in cicc; OFF skips them
+    # (head-512 streaming, i.e. Gemma 4 global layers, then reports the kernel as unavailable).
+    if (GGML_CUDA_KV_STREAM_D512)
+        include(${CMAKE_CURRENT_SOURCE_DIR}/kv-stream-runtime.cmake)
+        ggml_cuda_kv_stream_runtime_instances("${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}" SRCS)
+        list(APPEND GGML_SOURCES_CUDA ${SRCS})
+    else()
+        set_source_files_properties(kv-stream-runtime.cu PROPERTIES COMPILE_DEFINITIONS GGML_CUDA_NO_KV_STREAM_D512)
+    endif()
 
     include(${CMAKE_CURRENT_SOURCE_DIR}/ci-objects.cmake)
     ggml_cuda_ci_objects(GGML_SOURCES_CUDA ${GGML_SOURCES_CUDA})
