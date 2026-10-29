@@ -1671,7 +1671,8 @@ static ggml_backend_buffer_t ggml_backend_cuda_kv_host_alloc(ggml_backend_buffer
 #ifdef _WIN32
         const unsigned int flags = cudaHostAllocMapped;
 #else
-        const unsigned int flags = cudaHostAllocMapped | cudaHostAllocWriteCombined;
+        // Split attention (LLAMA_KV_SPLIT) reads the store on the CPU, where write-combined memory is uncached and slow.
+        const unsigned int flags = getenv("LLAMA_KV_SPLIT") ? cudaHostAllocMapped : cudaHostAllocMapped | cudaHostAllocWriteCombined;
 #endif
         const auto error = cudaHostAlloc(&context->data, size, flags);
         if (error != cudaSuccess) {
